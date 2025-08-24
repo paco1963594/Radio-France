@@ -1,0 +1,230 @@
+<!DOCTYPE html><html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>📻 Radios FR – Sport & News (Open Source)</title>
+  <meta name="description" content="Lecteur radio web pour 5 stations françaises (sport & actu) – open source." />
+  <link rel="preconnect" href="https://de1.api.radio-browser.info" crossorigin>
+  <style>
+    :root{
+      --bg:#0b0b0f; /* noir profond */
+      --card:#12121a;
+      --muted:#7a7a8c;
+      --text:#f3f3f7;
+      --accent:#6ee7ff; /* cyan */
+      --accent2:#b388ff; /* violet */
+      --radius:18px;
+      --shadow:0 8px 30px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      color:var(--text); background:radial-gradient(1200px 600px at 10% -10%, rgba(110,231,255,.15), transparent 60%),
+                 radial-gradient(900px 500px at 110% 10%, rgba(179,136,255,.12), transparent 60%), var(--bg);
+      background-attachment: fixed;
+    }
+    header{ max-width:1100px; margin:40px auto 10px; padding:0 20px; }
+    h1{ font-size: clamp(24px, 3.4vw, 42px); margin:0 0 8px; letter-spacing:.2px }
+    .sub{ color:var(--muted); font-size:clamp(13px,1.6vw,15px) }.grid{ max-width:1100px; margin:20px auto 40px; padding:0 20px; display:grid; grid-template-columns: repeat(auto-fill, minmax(260px,1fr)); gap:16px }
+
+.card{
+  position:relative; background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+  border:1px solid rgba(255,255,255,.06); border-radius:var(--radius); padding:18px; box-shadow:var(--shadow);
+  backdrop-filter: blur(8px);
+}
+.badge{ display:inline-flex; align-items:center; gap:8px; font-size:12px; color:#d7f9ff; background:linear-gradient(90deg, rgba(110,231,255,.18), rgba(179,136,255,.18)); padding:6px 10px; border-radius:999px; border:1px solid rgba(255,255,255,.15) }
+.title{ font-size:18px; margin:12px 0 4px }
+.meta{ font-size:12px; color:var(--muted) }
+
+.controls{ display:flex; align-items:center; gap:12px; margin-top:14px }
+.btn{ cursor:pointer; border:1px solid rgba(255,255,255,.12); background:transparent; color:var(--text); padding:10px 14px; border-radius:12px; font-weight:600 }
+.btn:hover{ border-color:rgba(255,255,255,.24); transform: translateY(-1px) }
+.btn:active{ transform: translateY(0) }
+.btn.play{ display:inline-flex; align-items:center; gap:8px }
+
+.vol{ width:100%; accent-color: var(--accent); filter: drop-shadow(0 0 10px rgba(110,231,255,.4)) }
+
+.pill{ position:absolute; inset: -1px; border-radius:inherit; background: linear-gradient(125deg, rgba(110,231,255,.18), rgba(179,136,255,.18)); opacity:.06; pointer-events:none }
+
+.footer{
+  max-width:1100px; margin:0 auto 60px; padding:0 20px; color:var(--muted); font-size:12px; line-height:1.6
+}
+.footer .legal{ opacity:.9 }
+.footer a{ color:var(--accent) }
+
+.now{ display:flex; align-items:center; gap:10px; font-size:13px; color:#bfefff; margin-top:8px }
+
+.bar{ position:fixed; left:50%; transform:translateX(-50%); bottom:14px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); border-radius:999px; padding:8px 14px; display:flex; align-items:center; gap:8px; box-shadow:var(--shadow) }
+.bar b{ color:#e7faff }
+
+.sr-only{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0 }
+
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📻 Radios FR – Sport & News</h1>
+    <div class="sub">Interface sombre élégante. 100% client-side. Sources dynamiques depuis <code>radio-browser.info</code> (open data).</div>
+  </header>  <main class="grid" id="grid" aria-live="polite"></main>  <div class="bar" id="nowbar" hidden>
+    <span>En lecture:</span> <b id="nowname">—</b>
+    <button class="btn" id="pauseAll">⏹️ Stop</button>
+  </div>  <footer class="footer">
+    <p class="legal">
+      <strong>Open Source • MIT</strong> — Ce lecteur web est fourni tel quel, sans garantie. Les flux audio restent la propriété de leurs titulaires. Cette page consomme l’API communautaire <em>Radio Browser</em> et ne redistribue aucun contenu.
+    </p>
+    <p>Code source : <a href="#" id="viewSource">voir & copier</a> • Suggestion : hébergez via GitHub Pages. Icônes: SVG inline.</p>
+  </footer>  <template id="card-template">
+    <article class="card">
+      <span class="pill"></span>
+      <span class="badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l2.09 6.26H21l-5.17 3.76L17.91 21 12 16.99 6.09 21l2.08-7.98L3 9.26h6.91L12 3z" stroke="currentColor"/></svg>FR • Sport/Actu</span>
+      <h3 class="title"></h3>
+      <div class="meta"></div>
+      <div class="controls">
+        <button class="btn play">▶️ Lire</button>
+        <input class="vol" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume" />
+      </div>
+      <div class="now" hidden>⏵️ <span class="txt">Connexion…</span></div>
+      <audio preload="none" crossorigin="anonymous"></audio>
+    </article>
+  </template>  <script>
+    // --- CONFIG -------------------------------------------------------------
+    // Cinq stations cibles (nom ou alias). On laisse l'API nous donner l'URL résolue.
+    const TARGETS = [
+      { q: 'franceinfo',         prefer: ['France'] },
+      { q: 'RMC',                prefer: ['Info', 'Talk', 'Sport'] },
+      { q: 'RFI Monde',          prefer: ['Monde'] },
+      { q: 'France Bleu Paris',  prefer: ['Paris'] },
+      { q: 'Europe 1',           prefer: ['Europe 1'] },
+    ];
+
+    // Si une station ne se résout pas, fallback possibles (orientés actu/sport)
+    const FALLBACKS = [ 'France Inter', 'BFM Business', 'RTL', 'Sud Radio' ];
+
+    const APIROOT = 'https://de1.api.radio-browser.info';
+
+    const grid = document.getElementById('grid');
+    const tpl  = document.getElementById('card-template');
+    const nowbar = document.getElementById('nowbar');
+    const nowname = document.getElementById('nowname');
+    const pauseAllBtn = document.getElementById('pauseAll');
+
+    const players = new Map(); // name -> {audio, els}
+
+    async function fetchStation(query){
+      // 1) recherche stricte par nom
+      let url = `${APIROOT}/json/stations/search?name=${encodeURIComponent(query)}&countrycode=FR&limit=5&hidebroken=true`;
+      let res = await fetch(url);
+      let list = await res.json();
+      if(!Array.isArray(list) || list.length===0){
+        // 2) recherche par tag si rien
+        url = `${APIROOT}/json/stations/search?tag=${encodeURIComponent(query)}&countrycode=FR&limit=5&hidebroken=true`;
+        res = await fetch(url); list = await res.json();
+      }
+      return list;
+    }
+
+    function pickBest(list, prefer = []){
+      if(!list || list.length===0) return null;
+      // score simple: FR langue ou pays, + mots-clés préférés, + bitrate
+      const score = (s)=>{
+        let sc = 0;
+        if((s.language||'').toLowerCase().includes('french')) sc+=3;
+        if((s.countrycode||'')==='FR') sc+=3;
+        sc += Math.min(3, Math.round((s.bitrate||0)/64));
+        const name = (s.name||'').toLowerCase();
+        for(const p of prefer){ if(name.includes(p.toLowerCase())) sc+=2; }
+        if(s.tags && (s.tags.includes('news') || s.tags.includes('sport'))) sc+=1;
+        return sc;
+      };
+      return list.sort((a,b)=>score(b)-score(a))[0];
+    }
+
+    async function resolveOrFallback(target){
+      let list = await fetchStation(target.q);
+      let pick = pickBest(list, target.prefer);
+      if(!pick){
+        for(const fb of FALLBACKS){
+          list = await fetchStation(fb);
+          pick = pickBest(list, []);
+          if(pick) break;
+        }
+      }
+      return pick;
+    }
+
+    function createCard(station){
+      const node = tpl.content.cloneNode(true);
+      const card = node.querySelector('.card');
+      const t = node.querySelector('.title');
+      const m = node.querySelector('.meta');
+      const btn = node.querySelector('.btn.play');
+      const vol = node.querySelector('.vol');
+      const now = node.querySelector('.now');
+      const nowTxt = node.querySelector('.now .txt');
+      const audio = node.querySelector('audio');
+
+      const name = station.name || 'Station';
+      t.textContent = name;
+      m.textContent = `${station.country || '—'} • ${station.language || 'fr'} • ${station.bitrate||128}kbps`;
+
+      audio.src = station.url_resolved || station.url || '';
+      audio.addEventListener('playing', ()=>{ now.hidden=false; nowTxt.textContent='En direct'; updateNowBar(name, audio); })
+      audio.addEventListener('pause', ()=>{ nowTxt.textContent='En pause'; })
+      audio.addEventListener('waiting', ()=>{ now.hidden=false; nowTxt.textContent='Connexion…' })
+      audio.addEventListener('error', ()=>{ now.hidden=false; nowTxt.textContent='Erreur de flux'; })
+
+      vol.addEventListener('input', ()=>{ audio.volume = +vol.value; });
+
+      btn.addEventListener('click', async ()=>{
+        // Pause all others first
+        for(const {audio:a} of players.values()){ if(a!==audio) a.pause(); }
+        if(audio.paused){ await audio.play().catch(()=>{}); } else { audio.pause(); }
+        btn.textContent = audio.paused ? '▶️ Lire' : '⏸️ Pause';
+      });
+
+      players.set(name, { audio, els:{ btn, vol, now, nowTxt } });
+      grid.appendChild(node);
+    }
+
+    function updateNowBar(name, audio){
+      nowbar.hidden = false; nowname.textContent = name;
+      pauseAllBtn.onclick = ()=>{
+        for(const {audio:a, els} of players.values()){ a.pause(); if(els?.btn) els.btn.textContent='▶️ Lire'; }
+        nowbar.hidden = true; nowname.textContent='—';
+      };
+    }
+
+    async function boot(){
+      // Charger chaque station en parallèle
+      const resolved = await Promise.all(TARGETS.map(resolveOrFallback));
+      for(const st of resolved.filter(Boolean)) createCard(st);
+      if(grid.children.length===0){
+        grid.innerHTML = '<p>Impossible de charger les stations. Vérifiez votre connexion internet.</p>';
+      }
+    }
+
+    boot();
+
+    // Lien "voir & copier" : ouvre le code source de la page actuelle
+    document.getElementById('viewSource').addEventListener('click', (e)=>{
+      e.preventDefault();
+      const src = document.documentElement.outerHTML;
+      const blob = new Blob([src], {type:'text/html'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'radios-fr-open-source.html'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Accessibilité: barre d'espace pour play/pause du premier lecteur focalisé
+    document.addEventListener('keydown', (e)=>{
+      if(e.code==='Space' && document.activeElement && document.activeElement.closest('.card')){
+        e.preventDefault();
+        const card = document.activeElement.closest('.card');
+        const btn = card.querySelector('.btn.play');
+        btn.click();
+      }
+    });
+  </script></body>
+</html>
